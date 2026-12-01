@@ -805,17 +805,23 @@ def strip_invalid_filename_characters(filename: str, max_bytes: int = 200) -> st
     if not filename:
         filename = "file"
     name, ext = os.path.splitext(filename)
-    # Prefix Windows reserved device names so uploads remain valid on NTFS
-    # (CON, PRN, AUX, NUL, COM1–COM9, LPT1–LPT9, with or without extension).
-    # Windows resolves device names from the segment before the *first* dot
-    # (e.g. "NUL.tar.gz" is the NUL device), so check the recombined filename
-    # the same way CPython's ntpath.isreserved does.
-    if (name + ext).partition(".")[0].rstrip(" ").upper() in _WINDOWS_RESERVED_NAMES:
-        name = "_" + name
     filename = name + ext
     while len(filename.encode()) > max_bytes and name:
         name = name[:-1]
         filename = name + ext
+    # Prefix Windows reserved device names so uploads remain valid on NTFS
+    # (CON, PRN, AUX, NUL, COM1–COM9, LPT1–LPT9, with or without extension).
+    # Windows resolves device names from the segment before the *first* dot
+    # (e.g. "NUL.tar.gz" is the NUL device), so check the recombined filename
+    # the same way CPython's ntpath.isreserved does. This check must run after
+    # truncation: trimming a safe stem can produce a reserved name
+    # ("CONxxxx.txt" with a 7-byte limit becomes "CON.txt").
+    if (name + ext).partition(".")[0].rstrip(" ").upper() in _WINDOWS_RESERVED_NAMES:
+        name = "_" + name
+        filename = name + ext
+        while len(filename.encode()) > max_bytes and name:
+            name = name[:-1]
+            filename = name + ext
     if len(filename.encode()) <= max_bytes:
         return filename
 

@@ -196,6 +196,26 @@ def test_strip_invalid_filename_characters_limits_long_extensions():
     assert len(filename.encode()) == 200
 
 
+@pytest.mark.parametrize(
+    ("orig_filename", "max_bytes", "new_filename"),
+    [
+        # Truncation can expose a Windows reserved device name that the
+        # pre-truncation check could not see.
+        ("CONxxxx.txt", 7, "_CO.txt"),
+        ("conxxxxx", 3, "_co"),
+        ("NULxxxxxxxx.txt", 7, "_NU.txt"),
+        ("COM1abcdef.txt", 8, "_COM.txt"),
+    ],
+)
+def test_strip_invalid_filename_characters_reserved_after_truncation(
+    orig_filename, max_bytes, new_filename
+):
+    assert (
+        utils.strip_invalid_filename_characters(orig_filename, max_bytes=max_bytes)
+        == new_filename
+    )
+
+
 class AsyncMock(MagicMock):
     async def __call__(self, *args, **kwargs):
         return super().__call__(*args, **kwargs)
