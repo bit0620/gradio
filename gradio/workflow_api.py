@@ -744,6 +744,8 @@ def port_to_component(
         cls, kwargs = gr.Textbox, {}
     if cls is gr.Textbox and text_type != "text":
         kwargs["type"] = text_type
+        if text_type in ("password", "email"):
+            kwargs["lines"] = 1
         if text_type == "password":
             value = None
     if value is not None:

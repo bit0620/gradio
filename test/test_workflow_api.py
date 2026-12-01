@@ -801,6 +801,20 @@ class TestPortComponents:
         )
         assert isinstance(port_to_component("json", "Result", output=True), gr.JSON)
 
+    def test_masked_markdown_input_uses_single_line_textbox(self):
+        import gradio as gr
+        from gradio.workflow_api import port_to_component
+
+        for text_type in ("password", "email"):
+            c = port_to_component(
+                "markdown", "Prompt", value="hello", text_type=text_type
+            )
+            assert isinstance(c, gr.Textbox)
+            assert c.type == text_type
+            assert c.lines == 1
+            if text_type == "password":
+                assert c.value is None
+
 
 class TestModelNodeDispatch:
     def _make_graph(self, endpoint, port_id):
